@@ -1,0 +1,456 @@
+asyncapi: 3.0.0
+id: 'urn:com:example:devicesamplingapi'
+info:
+  title: OmnAIScope DataServer API
+  version: 1.4.1
+  description: |
+    The OmnAIScope DataServer provides a REST API (metadata, listing, download, deletion)
+    and a WebSocket interface (command & live data) for managing measurement data.
+
+defaultContentType: application/json
+
+servers:
+  httpServer:
+    host: '<ip>:8080'
+    protocol: http
+  wsServer:
+    host: '<ip>:8080'
+    protocol: ws
+
+channels:
+  /UUID:
+    address: /UUID
+    servers:
+      - $ref: '#/servers/httpServer'
+    messages:
+      deviceListResponse:
+        $ref: '#/components/messages/DeviceListResponse'
+
+  /v1/get_info:
+    address: /v1/get_info
+    servers:
+      - $ref: '#/servers/httpServer'
+    messages:
+      getInfoResponse:
+        $ref: '#/components/messages/GetInfoResponse'
+
+  /show_measurements:
+    address: /show_measurements
+    servers:
+      - $ref: '#/servers/httpServer'
+    messages:
+      showMeasurementsResponse:
+        $ref: '#/components/messages/ShowMeasurementsResponse'
+
+  /download/{folder}/{filename}:
+    address: /download/{folder}/{filename}
+    servers:
+      - $ref: '#/servers/httpServer'
+    parameters:
+      folder:
+        description: Target folder
+        enum: [Save, Record]
+      filename:
+        description: Name of the file to download
+    messages:
+      downloadFileResponse:
+        $ref: '#/components/messages/FileDownload'
+      error400:
+        $ref: '#/components/messages/Error400'
+      error404:
+        $ref: '#/components/messages/Error404'
+
+  /delete_measurements/{folder}/{filename}:
+    address: /delete_measurements/{folder}/{filename}
+    servers:
+      - $ref: '#/servers/httpServer'
+    parameters:
+      folder:
+        description: Target folder
+        enum: [Save, Record]
+      filename:
+        description: Name of the file to delete
+    messages:
+      deleteResponse:
+        $ref: '#/components/messages/DeleteResponse'
+      error400:
+        $ref: '#/components/messages/Error400'
+      error404:
+        $ref: '#/components/messages/Error404'
+
+  /cors:
+    address: /cors
+    servers:
+      - $ref: '#/servers/httpServer'
+    messages:
+      corsNoContent:
+        $ref: '#/components/messages/CorsNoContent'
+
+  /ws:
+    address: /ws
+    servers:
+      - $ref: '#/servers/wsServer'
+    messages:
+      startCommand:
+        $ref: '#/components/messages/StartCommand'
+      stopCommand:
+        $ref: '#/components/messages/StopCommand'
+      saveCommand:
+        $ref: '#/components/messages/SaveCommand'
+      recordStart:
+        $ref: '#/components/messages/RecordStartCommand'
+      recordStop:
+        $ref: '#/components/messages/RecordStopCommand'
+      sampleDataJson:
+        $ref: '#/components/messages/SampleDataJson'
+      sampleDataCsv:
+        $ref: '#/components/messages/SampleDataCsv'
+      sampleDataBinary:
+        $ref: '#/components/messages/SampleDataBinary'
+
+operations:
+  getDeviceList:
+    action: receive
+    channel:
+      $ref: '#/channels/~1UUID'
+    summary: Get available data streams
+    bindings:
+      http:
+        method: GET
+    messages:
+      - $ref: '#/channels/~1UUID/messages/deviceListResponse'
+
+  getDeviceInfo:
+    action: receive
+    channel:
+      $ref: '#/channels/~1v1~1get_info'
+    summary: Get detailed device info
+    bindings:
+      http:
+        method: GET
+    messages:
+      - $ref: '#/channels/~1v1~1get_info/messages/getInfoResponse'
+
+  showMeasurements:
+    action: receive
+    channel:
+      $ref: '#/channels/~1show_measurements'
+    summary: List files in Save and Record folders
+    bindings:
+      http:
+        method: GET
+    messages:
+      - $ref: '#/channels/~1show_measurements/messages/showMeasurementsResponse'
+
+  downloadMeasurement:
+    action: receive
+    channel:
+      $ref: '#/channels/~1download~1{folder}~1{filename}'
+    summary: Download a file from Save or Record
+    bindings:
+      http:
+        method: GET
+    messages:
+      - $ref: '#/channels/~1download~1{folder}~1{filename}/messages/downloadFileResponse'
+      - $ref: '#/channels/~1download~1{folder}~1{filename}/messages/error400'
+      - $ref: '#/channels/~1download~1{folder}~1{filename}/messages/error404'
+
+  deleteMeasurement:
+    action: receive
+    channel:
+      $ref: '#/channels/~1delete_measurements~1{folder}~1{filename}'
+    summary: Delete a file from Save or Record
+    bindings:
+      http:
+        method: DELETE
+    messages:
+      - $ref: '#/channels/~1delete_measurements~1{folder}~1{filename}/messages/deleteResponse'
+      - $ref: '#/channels/~1delete_measurements~1{folder}~1{filename}/messages/error400'
+      - $ref: '#/channels/~1delete_measurements~1{folder}~1{filename}/messages/error404'
+
+  corsPreflight:
+    action: receive
+    channel:
+      $ref: '#/channels/~1cors'
+    summary: CORS preflight endpoint
+    bindings:
+      http:
+        method: OPTIONS
+    messages:
+      - $ref: '#/channels/~1cors/messages/corsNoContent'
+
+  startMeasurement:
+    action: send
+    channel:
+      $ref: '#/channels/~1ws'
+    summary: Start a measurement via WebSocket
+    messages:
+      - $ref: '#/channels/~1ws/messages/startCommand'
+
+  stopMeasurement:
+    action: send
+    channel:
+      $ref: '#/channels/~1ws'
+    summary: Stop a measurement via WebSocket
+    messages:
+      - $ref: '#/channels/~1ws/messages/stopCommand'
+
+  saveMeasurement:
+    action: send
+    channel:
+      $ref: '#/channels/~1ws'
+    summary: Save a measurement via WebSocket
+    messages:
+      - $ref: '#/channels/~1ws/messages/saveCommand'
+
+  recordStart:
+    action: send
+    channel:
+      $ref: '#/channels/~1ws'
+    summary: Start recording via WebSocket
+    messages:
+      - $ref: '#/channels/~1ws/messages/recordStart'
+
+  recordStop:
+    action: send
+    channel:
+      $ref: '#/channels/~1ws'
+    summary: Stop recording via WebSocket
+    messages:
+      - $ref: '#/channels/~1ws/messages/recordStop'
+
+  receiveSampleData:
+    action: receive
+    channel:
+      $ref: '#/channels/~1ws'
+    summary: Receive live sample data
+    messages:
+      - $ref: '#/channels/~1ws/messages/sampleDataJson'
+      - $ref: '#/channels/~1ws/messages/sampleDataCsv'
+      - $ref: '#/channels/~1ws/messages/sampleDataBinary'
+
+components:
+  messages:
+    DeviceListResponse:
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          devices:
+            type: array
+            items:
+              type: object
+              properties:
+                UUID:
+                  type: string
+          colors:
+            type: array
+            items:
+              type: object
+              properties:
+                r: { type: integer }
+                g: { type: integer }
+                b: { type: integer }
+
+    GetInfoResponse:
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          devices: { type: array }
+          colors: { type: array }
+          hardwareInfo: { type: array }
+          firmwareInfo: { type: array }
+          offset:
+            type: array
+            items: { type: number }
+          scale:
+            type: array
+            items: { type: number }
+
+    ShowMeasurementsResponse:
+      contentType: application/json
+      payload:
+        type: array
+        items:
+          type: object
+          properties:
+            Record:
+              type: array
+              items:
+                type: object
+                properties:
+                  File: { type: string }
+                  Size: { type: string }
+                  Created: { type: string }
+            Save:
+              type: array
+              items:
+                type: object
+                properties:
+                  File: { type: string }
+                  Size: { type: string }
+                  Created: { type: string }
+
+    FileDownload:
+      contentType: application/octet-stream
+      payload:
+        type: string
+        format: binary
+
+    DeleteResponse:
+      contentType: application/json
+      payload:
+        type: object
+        required: [status, deleted]
+        properties:
+          status:
+            type: string
+            enum: [ok]
+          deleted:
+            type: string
+
+    Error400:
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          error: { type: string }
+      examples:
+        - payload: { error: "Bad request" }
+
+    Error404:
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          error: { type: string }
+      examples:
+        - payload: { error: "File not found" }
+
+    CorsNoContent:
+      contentType: application/json
+      description: HTTP 204 No Content preflight response
+      payload:
+        type: object
+        additionalProperties: false
+
+    StartCommand:
+      contentType: application/json
+      payload:
+        type: object
+        required: [type, uuids]
+        additionalProperties: false
+        properties:
+          type:
+            type: string
+            const: start
+          uuids:
+            type: array
+            minItems: 1
+            items:
+              type: string
+          rate:
+            type: integer
+            minimum: 1
+            maximum: 100000
+          format:
+            type: string
+            enum: [csv, json, binary]
+
+    StopCommand:
+      contentType: application/json
+      payload:
+        type: object
+        required: [type]
+        additionalProperties: false
+        properties:
+          type:
+            type: string
+            const: stop
+
+    SaveCommand:
+      contentType: application/json
+      payload:
+        type: object
+        required: [type, uuids]
+        additionalProperties: false
+        properties:
+          type:
+            type: string
+            const: save
+          uuids:
+            type: array
+            minItems: 1
+            items:
+              type: string
+          path:
+            type: string
+          format:
+            type: string
+            enum: [csv, json]
+
+    RecordStartCommand:
+      contentType: application/json
+      payload:
+        type: object
+        required: [type, set]
+        additionalProperties: false
+        properties:
+          type:
+            type: string
+            const: record
+          set:
+            type: string
+            const: start
+          format:
+            type: string
+            enum: [csv, json]
+
+    RecordStopCommand:
+      contentType: application/json
+      payload:
+        type: object
+        required: [type, set]
+        additionalProperties: false
+        properties:
+          type:
+            type: string
+            const: record
+          set:
+            type: string
+            const: stop
+
+    SampleDataJson:
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            const: data
+          data:
+            type: array
+            items:
+              type: object
+              properties:
+                timestamp: { type: number }
+                value:
+                  type: array
+                  items: { type: number }
+          devices:
+            type: array
+            items: { type: string }
+
+    SampleDataCsv:
+      contentType: text/csv
+      payload:
+        type: string
+
+    SampleDataBinary:
+      contentType: application/x-protobuf
+      payload:
+        type: string
+        description: >
+          Protobuf: message Sample { double timestamp = 1; repeated double values = 2; }
+
